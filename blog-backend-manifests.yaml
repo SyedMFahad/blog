@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blog-backend
+  labels:
+    app: blog-backend
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: blog-backend
+  template:
+    metadata:
+      labels:
+        app: blog-backend
+    spec:
+      containers:
+      - name: blog-backend
+        image: blog-app:0.0.1-SNAPSHOT
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: SPRING_DATASOURCE_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: blog-config
+              key: mysql-user
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: blog-secret
+              key: mysql-password
+        - name: SPRING_DATASOURCE_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: blog-config
+              key: mysql-host
+        - name: SPRING_DATASOURCE_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: blog-config
+              key: mysql-port
+        - name: SPRING_DATASOURCE_DATABASE
+          valueFrom:
+            configMapKeyRef:
+              name: blog-config
+              key: mysql-database
+        - name: SERVER_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: blog-config
+              key: server-port
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+      restartPolicy: Always
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blog-backend-service
+  labels:
+    app: blog-backend
+spec:
+  type: NodePort
+  ports:
+  - port: 8080
+    targetPort: 8080
+    nodePort: 30080
+    protocol: TCP
+    name: http
+  selector:
+    app: blog-backend
